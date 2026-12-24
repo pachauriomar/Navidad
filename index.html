@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#173026">
+  <title>Feliz Navidad</title>
+  <link rel="stylesheet" href="fuentes.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="fondo" aria-hidden="true"></canvas>
+  <img class="peluche izquierda" src="fotos/peluche_UPeU.png" alt="">
+  <img class="peluche derecha" src="fotos/peluche_UPeU.png" alt="">
+  <canvas id="escena" role="img" aria-label="Árbol de Navidad nevado girando, rodeado de regalos"></canvas>
+  <canvas id="portada" aria-hidden="true"></canvas>
+  <canvas id="nieve" aria-hidden="true"></canvas>
+
+  <header id="titulo" aria-hidden="true">
+    <h1>Feliz Navidad</h1>
+    <p>Tu árbol ya amaneció</p>
+  </header>
+
+  <svg id="bienvenido" viewBox="0 0 400 120" preserveAspectRatio="xMidYMax meet" role="img" aria-label="PARA AYDE SOLEDAD">
+    <path id="arco" d="M22 112 Q200 14 378 112" fill="none"/>
+    <text><textPath href="#arco" startOffset="50%" text-anchor="middle">PARA AYDE SOLEDAD</textPath></text>
+  </svg>
+
+  <button id="iniciar" type="button">
+    <span>Toca para iniciar</span>
+    <svg viewBox="0 0 60 110" aria-hidden="true">
+      <path d="M30 0l7 18h20L42 30l6 20-18-12-18 12 6-20L3 18h20z"/>
+      <path d="M30 40l19 28H38l20 26H2l20-26H11z"/>
+      <rect x="24" y="94" width="12" height="12" rx="2"/>
+    </svg>
+  </button>
+
+  <div id="nota">
+    <p id="nota-texto">Tal vez mi amistad no sea la mejor, ni seré el mejor amigo del mundo, pero ¿sabes qué? Jamás te daré la espalda en un momento difícil y siempre tendrás mi apoyo para todo lo que necesites, porque de eso consta la amistad; siempre voy a estar a tu lado, te lo aseguro.</p>
+    <button id="nota-antes" type="button" aria-label="Texto anterior">&#10094;</button>
+    <span id="nota-pagina" aria-live="polite"></span>
+    <button id="nota-despues" type="button" aria-label="Texto siguiente">&#10095;</button>
+  </div>
+
+  <dialog id="modal" aria-labelledby="modal-titulo">
+    <div class="contenido" tabindex="-1" autofocus>
+      <h2 id="modal-titulo"></h2>
+      <img id="modal-foto" alt="Foto de esta carta">
+      <video id="modal-video" controls playsinline loop muted preload="none" hidden></video>
+      <div id="modal-texto"></div>
+      <button id="modal-cerrar" type="button">Cerrar</button>
+    </div>
+  </dialog>
+
+  <button id="responder" type="button">💌 Responder</button>
+
+  <dialog id="respuesta" aria-labelledby="respuesta-titulo">
+    <form id="formulario" novalidate>
+      <div id="reproductor">
+        <button id="musica-boton" type="button" aria-label="Reproducir música">
+          <svg class="icono-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>
+          <svg class="icono-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+        </button>
+        <input id="musica-linea" type="range" min="0" max="1000" value="0" aria-label="Línea de tiempo de la música">
+        <span id="musica-tiempo">0:00 / 0:00</span>
+        <audio id="musica-respuesta" src="music/music008.m4a" preload="metadata"></audio>
+      </div>
+      <h2 id="respuesta-titulo">Responder</h2>
+      <label for="nombre">Tu nombre</label>
+      <input id="nombre" name="nombre" type="text" autocomplete="name" maxlength="60" required autofocus>
+      <label for="comentario">Comentarios</label>
+      <textarea id="comentario" name="comentario" rows="9" maxlength="2000" required
+                placeholder="Escribe aquí tu mensaje..."></textarea>
+      <p id="aviso" role="status"></p>
+      <div class="acciones">
+        <button id="cancelar" type="button">Cerrar</button>
+        <button type="submit">Enviar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    // achica la letra del texto curvo hasta que entre completo en el arco
+    (function () {
+      var texto = document.querySelector("#bienvenido text");
+      var arco = document.getElementById("arco");
+      function ajustar() {
+        texto.style.fontSize = "";
+        var normal = parseFloat(getComputedStyle(texto).fontSize);
+        var largo = texto.getComputedTextLength();
+        var disponible = arco.getTotalLength() * 0.94;
+        if (largo > disponible) texto.style.fontSize = (normal * disponible / largo) + "px";
+      }
+      ajustar();
+      // se repite cuando termina de cargar la tipografía
+      document.fonts.load('700 70px "Navidad Titulo"').then(ajustar);
+    })();
+  </script>
+  <script>
+    // carrusel: reparte el texto de la segunda tarjeta en páginas que sí caben en la pantalla
+    (function () {
+      var nota = document.getElementById("nota");
+      var caja = document.getElementById("nota-texto");
+      var antes = document.getElementById("nota-antes");
+      var despues = document.getElementById("nota-despues");
+      var numero = document.getElementById("nota-pagina");
+      var palabras = caja.textContent.trim().split(/\s+/);
+      var paginas = [], inicios = [], actual = 0;
+
+      function mostrar(i) {
+        actual = Math.max(0, Math.min(paginas.length - 1, i));
+        caja.textContent = paginas[actual] || "";
+        numero.textContent = (actual + 1) + " / " + paginas.length;
+        antes.disabled = actual === 0;
+        despues.disabled = actual === paginas.length - 1;
+      }
+
+      function repartir() {
+        var palabra = inicios[actual] || 0; // para no perder el punto de lectura
+        var linea = parseFloat(getComputedStyle(caja).lineHeight);
+        var libre = window.innerHeight - nota.offsetTop - (nota.offsetHeight - caja.offsetHeight) - 10;
+        var alto = Math.max(1, Math.min(6, Math.floor(libre / linea))) * linea;
+        caja.style.height = "auto";
+        paginas = []; inicios = [];
+        var i = 0;
+        while (i < palabras.length) {
+          var n = 1;
+          caja.textContent = palabras[i];
+          while (i + n < palabras.length) {
+            caja.textContent = palabras.slice(i, i + n + 1).join(" ");
+            if (caja.scrollHeight > alto + linea / 2) break;
+            n++;
+          }
+          inicios.push(i);
+          paginas.push(palabras.slice(i, i + n).join(" "));
+          i += n;
+        }
+        caja.style.height = alto + "px";
+        var p = 0;
+        while (p + 1 < inicios.length && inicios[p + 1] <= palabra) p++;
+        mostrar(p);
+      }
+
+      antes.addEventListener("click", function () { mostrar(actual - 1); });
+      despues.addEventListener("click", function () { mostrar(actual + 1); });
+      window.addEventListener("resize", repartir);
+      repartir();
+      document.fonts.load('400 30px "Maquina"').then(repartir);
+    })();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

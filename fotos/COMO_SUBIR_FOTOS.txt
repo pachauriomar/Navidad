@@ -1,0 +1,13 @@
+Cada carta usa una foto de esta carpeta:
+
+  001.jpeg  ->  "Para ti, en esta Navidad"
+  002.png   ->  "Un regalo de salud"
+  003.png   ->  "Una caja de alegría"
+  004.jpeg  ->  "Paz para tu hogar"
+  005.jpeg  ->  "Por tus sueños"
+  006.jpeg  ->  "Con esperanza"
+
+Para cambiar una foto, reemplázala por otra con el mismo nombre y recarga la página.
+Si usas otro nombre, cámbialo en src/mensajes.ts y ejecuta: npm run build
+
+La estrella del árbol usa el video 008.mp4 ("La estrella del árbol").

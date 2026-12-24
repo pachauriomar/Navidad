@@ -1,0 +1,26 @@
+FELIZ NAVIDAD
+
+Para verla: haz doble clic en index.html (no necesita internet ni instalar nada).
+
+Fotos: guárdalas en la carpeta fotos/ (ver fotos/COMO_SUBIR_FOTOS.txt).
+
+Para modificarla (requiere Node.js):
+  npm install
+  npm run build      -> revisa los tipos y genera app.js desde src/
+
+Archivos
+  index.html        estructura y botón inicial
+  styles.css        diseño adaptable y transiciones
+  src/main.ts       cámara, animación de crecimiento y giro, eventos
+  src/arbol.ts      árbol 3D, adornos, luces y estrella (Three.js)
+  src/regalos.ts    cajas de regalo (al tocarlas brincan)
+  src/mensajes.ts   textos y ventana de cada caja
+  src/nieve.ts      nieve cayendo
+  src/fondo.ts      cielo, montañas y suelo
+  fuentes.css       tipografías incrustadas
+
+Música: carpeta music/. music001 a music006 suenan en las cajas y music007 en la estrella.
+
+Botón Responder: src/respuesta.ts (pon tu número en WHATSAPP y ejecuta npm run build).
+
+Pingüinos del fondo: src/pinguinos.ts
