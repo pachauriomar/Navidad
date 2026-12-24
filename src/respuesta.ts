@@ -1,8 +1,7 @@
-/* Botón "Responder": formulario opcional que envía la respuesta por WhatsApp. */
+/* Botón "Responder": formulario opcional que envía la respuesta al correo mediante Formspree. */
 
-// Tu número con código de país y sin "+" ni espacios (Perú: "51" + 9 dígitos).
-// Si queda vacío, quien responde elige el contacto en WhatsApp.
-const WHATSAPP = "";
+// Los mensajes se ven en tu correo y en https://formspree.io (pestaña Submissions).
+const FORMSPREE = "https://formspree.io/f/xnpvorpw";
 
 const ventana = document.getElementById("respuesta") as HTMLDialogElement;
 const formulario = document.getElementById("formulario") as HTMLFormElement;
@@ -60,14 +59,31 @@ document.getElementById("responder")!.addEventListener("click", () => {
 // lo escrito se conserva si se cierra sin enviar
 document.getElementById("cancelar")!.addEventListener("click", () => ventana.close());
 
-formulario.addEventListener("submit", (e) => {
+const enviar = formulario.querySelector('button[type="submit"]') as HTMLButtonElement;
+
+formulario.addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (enviar.disabled) return;
   const quien = nombre.value.trim(), que = comentario.value.trim();
   if (!quien || !que) {
     aviso.textContent = "Escribe tu nombre y tu comentario.";
     return;
   }
-  const texto = `Respuesta de ${quien} 🎄\n\n${que}`;
-  window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
-  aviso.textContent = "Se abrió WhatsApp: pulsa enviar allí para completar tu respuesta.";
+  enviar.disabled = true; // evita enviar dos veces
+  aviso.textContent = "Enviando...";
+  try {
+    const r = await fetch(FORMSPREE, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ nombre: quien, comentario: que, _subject: `Respuesta de ${quien} 🎄` }),
+    });
+    if (!r.ok) throw new Error(String(r.status));
+    formulario.reset();
+    aviso.textContent = "¡Mensaje enviado! Gracias 💌";
+  } catch {
+    // lo escrito se conserva para volver a intentarlo
+    aviso.textContent = "No se pudo enviar. Revisa tu internet e inténtalo otra vez.";
+  } finally {
+    enviar.disabled = false;
+  }
 });

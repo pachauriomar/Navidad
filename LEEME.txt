@@ -21,6 +21,6 @@ Archivos
 
 Música: carpeta music/. music001 a music006 suenan en las cajas y music007 en la estrella.
 
-Botón Responder: src/respuesta.ts (pon tu número en WHATSAPP y ejecuta npm run build).
+Botón Responder: envía los mensajes con Formspree (dirección en src/respuesta.ts; luego npm run build).
 
 Pingüinos del fondo: src/pinguinos.ts
