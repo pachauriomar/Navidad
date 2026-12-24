@@ -425,3 +425,6 @@ body.iniciado #nota { visibility: hidden; transition: opacity 0.7s ease, visibil
   #bienvenido { bottom: calc(100% - var(--centro) + var(--ini) * 0.35 + 6px); height: calc(var(--centro) - var(--ini) * 0.35 - 12px); }
   #nota { top: calc(var(--centro) + var(--ini) * 0.35 + 8px); width: min(92vw, 560px); }
 }
+
+/* sombra más marcada: el título se lee sobre los rayos del sol */
+#titulo { text-shadow: 0 1px 4px rgba(140, 50, 20, 0.85), 0 0 14px rgba(120, 50, 100, 0.6); }

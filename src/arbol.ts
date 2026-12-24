@@ -286,6 +286,27 @@ function crearLuces(grupo: THREE.Group): Luz[] {
   return luces;
 }
 
+/** Rayos de sol: triángulos finos que salen del centro y se desvanecen en la punta. */
+function rayos(cuantos: number, largo: number, ancho: number): HTMLCanvasElement {
+  return lienzo(512, (g) => {
+    const color = g.createRadialGradient(0, 0, 0, 0, 0, largo);
+    color.addColorStop(0, "rgba(255,255,255,1)");
+    color.addColorStop(0.3, "rgba(255,245,90,1)");
+    color.addColorStop(0.65, "rgba(255,190,0,0.95)");
+    color.addColorStop(1, "rgba(255,120,0,0)");
+    g.fillStyle = color;
+    g.translate(256, 256);
+    for (let i = 0; i < cuantos; i++) {
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.lineTo(Math.cos(-ancho) * largo, Math.sin(-ancho) * largo);
+      g.lineTo(Math.cos(ancho) * largo, Math.sin(ancho) * largo);
+      g.fill();
+      g.rotate(TAU / cuantos);
+    }
+  });
+}
+
 function crearEstrella(grupo: THREE.Group): THREE.Group {
   const forma = new THREE.Shape();
   for (let i = 0; i < 10; i++) {
@@ -299,23 +320,34 @@ function crearEstrella(grupo: THREE.Group): THREE.Group {
   geo.translate(0, 0, -0.04);
   const estrella = new THREE.Group();
   estrella.add(new THREE.Mesh(geo, [
-    new THREE.MeshBasicMaterial({ color: "#f8da7d" }),
-    new THREE.MeshBasicMaterial({ color: "#d9ab45" }),
+    new THREE.MeshBasicMaterial({ color: "#fff04a" }),
+    new THREE.MeshBasicMaterial({ color: "#ffb300" }),
   ]));
-  const brillo = new THREE.CanvasTexture(lienzo(128, (g) => {
-    const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    r.addColorStop(0, "rgba(255,250,220,0.9)");
-    r.addColorStop(0.35, "rgba(255,230,150,0.35)");
-    r.addColorStop(1, "rgba(255,230,150,0)");
+  // resplandor de sol: un halo cálido y dos coronas de rayos que giran en sentidos contrarios
+  const capa = (textura: HTMLCanvasElement, tam: number, z: number, nombre: string): void => {
+    const mapa = new THREE.CanvasTexture(textura);
+    mapa.colorSpace = THREE.SRGBColorSpace;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: mapa, depthWrite: false }));
+    sprite.scale.setScalar(tam);
+    sprite.renderOrder = nombre === "halo" ? -2 : -1; // los rayos van sobre el halo
+    sprite.position.z = z;
+    sprite.name = nombre;
+    estrella.add(sprite);
+  };
+
+  capa(rayos(12, 256, 0.07), 5.2, -0.3, "rayos-largos");
+  capa(rayos(24, 190, 0.04), 5.2, -0.25, "rayos-cortos");
+  capa(lienzo(256, (g) => {
+    const r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    r.addColorStop(0, "rgba(255,255,255,1)");
+    r.addColorStop(0.22, "rgba(255,250,170,0.95)");
+    r.addColorStop(0.45, "rgba(255,215,40,0.55)");
+    r.addColorStop(0.75, "rgba(255,190,0,0.18)");
+    r.addColorStop(1, "rgba(255,180,0,0)");
     g.fillStyle = r;
-    g.fillRect(0, 0, 128, 128);
-  }));
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: brillo, blending: THREE.AdditiveBlending, depthWrite: false,
-  }));
-  halo.scale.setScalar(2);
-  halo.position.z = -0.1;
-  estrella.add(halo);
+    g.fillRect(0, 0, 256, 256);
+  }), 2.2, -0.15, "halo");
+
   // zona de toque más grande que la estrella, para acertar fácil con el dedo
   const zona = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10),
                               new THREE.MeshBasicMaterial({ visible: false }));
@@ -341,6 +373,8 @@ export function crearArbol() {
   const estrella = crearEstrella(grupo);
 
   const zona = estrella.getObjectByName("zona-estrella")!;
+  const sol = (nombre: string) => estrella.getObjectByName(nombre) as THREE.Sprite;
+  const largos = sol("rayos-largos"), cortos = sol("rayos-cortos"), halo = sol("halo");
 
   return {
     grupo,
@@ -354,6 +388,12 @@ export function crearArbol() {
       }
       estrella.rotation.y = -grupo.rotation.y + Math.sin(t * 1.1) * 0.45;
       estrella.scale.setScalar(1 + 0.09 * Math.sin(t * 3)); // late para invitar a tocarla
+      // el sol: los rayos giran y centellean, el halo respira
+      largos.material.rotation = t * 0.18;
+      cortos.material.rotation = -t * 0.3;
+      largos.scale.setScalar(5.2 + 0.35 * Math.sin(t * 2.3));
+      cortos.scale.setScalar(5.2 + 0.3 * Math.sin(t * 3.1 + 2));
+      halo.scale.setScalar(2.2 + 0.2 * Math.sin(t * 4));
     },
   };
 }
