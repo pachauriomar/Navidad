@@ -1,7 +1,8 @@
 /* Pingüinos rey en 3D: parejas que caminan, una parejita, dos que juegan y uno que se desliza. */
 import * as THREE from "three";
+import { crearMarcas, crearSalpicadura, dibujoHuella, dibujoSurco } from "./huellas";
 import { crearSombra } from "./regalos";
-import { lienzo, limitar, TAU } from "./util";
+import { azar, lienzo, limitar, TAU } from "./util";
 
 /* ---------- Plumaje (textura que envuelve el cuerpo) ---------- */
 
@@ -239,26 +240,57 @@ export function crearPinguinos() {
   let medio = (_z: number): number => 6;
   let vertical = false;
 
+  // huellas, surco y nieve que salta
+  const huellas = crearMarcas(dibujoHuella, 320, 9);
+  const surco = crearMarcas(dibujoSurco, 260, 6);
+  const salpica = crearSalpicadura(900);
+  grupo.add(huellas.malla, surco.malla, salpica.puntos);
+  const enElAire = paseos.map(() => [[false, false], [false, false]]);
+  const pie = new THREE.Vector3();
+  let antes = 0;
+  let ultimoX: number | null = null; // último tramo del surco
+  let porSoltar = 0;                 // granos pendientes de la salpicadura
+
   return {
     grupo,
     ajustar(camara: THREE.PerspectiveCamera): void {
       const frente = camara.getWorldDirection(new THREE.Vector3());
       vertical = camara.aspect < 0.8;
+      salpica.escala((window.innerHeight * Math.min(window.devicePixelRatio || 1, 2)) /
+        (2 * Math.tan(THREE.MathUtils.degToRad(camara.fov / 2))));
       medio = (z) => new THREE.Vector3(0, 0, z).sub(camara.position).dot(frente) *
         Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)) * camara.aspect;
     },
     animar(t: number): void {
+      const dt = Math.max(0, Math.min(0.05, t - antes));
+      antes = t;
       // paseos: cruzan la pantalla y vuelven a entrar por el otro lado
-      for (const q of paseos) {
+      paseos.forEach((q, n) => {
         const borde = medio(q.z) + 1.2;
         const avance = (q.inicio * 2 * borde + t * q.velocidad) % (2 * borde);
         const x = q.sentido * (avance - borde);
         [q.a, q.b].forEach((p, i) => {
           p.raiz.position.set(x - q.sentido * i * 0.74, 0, q.z + i * 0.25);
           p.raiz.rotation.y = q.sentido * 1.25;
-          caminar(p, t * 5 + i * 1.3);
+          const fase = t * 5 + i * 1.3;
+          caminar(p, fase);
+
+          // cada vez que una pata vuelve a apoyarse, deja su huella
+          p.patas.forEach((f, j) => {
+            const arriba = -Math.sin(fase + j * Math.PI) > 0.05;
+            if (enElAire[n][i][j] && !arriba) {
+              p.raiz.updateMatrixWorld(true);
+              f.getWorldPosition(pie);
+              // se separan las dos filas para que cada pisada se distinga
+              huellas.poner(pie.x, pie.z + (j ? 0.14 : -0.06), p.raiz.rotation.y, 0.2, 0.19, t);
+              for (let k = 0; k < 4; k++) {
+                salpica.lanzar(pie.x, 0.03, pie.z, azar(-0.35, 0.35), azar(0.3, 0.9), azar(-0.25, 0.35), azar(0.035, 0.07));
+              }
+            }
+            enElAire[n][i][j] = arriba;
+          });
         });
-      }
+      });
 
       // la parejita: se miran, se acercan y juntan los picos
       const zn = vertical ? -5.8 : -3.8;
@@ -305,6 +337,28 @@ export function crearPinguinos() {
       });
       travieso.raiz.position.set(x, 0, zt);
       travieso.raiz.rotation.y = rumbo * 1.35;
+
+      // surco detrás de la panza y nieve salpicando: más fuerte cuanto más rápido va
+      const prisa = Math.abs(Math.cos(t * 0.33 + 2));
+      const giro = travieso.raiz.rotation.y;
+      const ax = Math.sin(giro), az = Math.cos(giro); // hacia dónde va
+      if (ultimoX === null || Math.abs(x - ultimoX) > 0.09) {
+        surco.poner(x - ax * 0.15, zt - az * 0.15, giro, 0.7, 0.34, t);
+        ultimoX = x;
+      }
+      porSoltar += dt * 420 * prisa * prisa;
+      for (; porSoltar >= 1; porSoltar--) {
+        const lado = Math.random() < 0.5 ? -1 : 1;
+        const punto = azar(-0.45, 0.55); // desde las patas hasta el pecho
+        const abre = azar(0.3, 1.1) * lado, atras = -azar(0.2, 1.1) * prisa;
+        const grumo = Math.random() < 0.08;
+        salpica.lanzar(x + ax * punto + az * lado * 0.22, 0.05, zt + az * punto - ax * lado * 0.22,
+          ax * atras + az * abre, azar(0.8, 2.6) * (0.4 + prisa * 0.6), az * atras - ax * abre,
+          grumo ? azar(0.14, 0.22) : azar(0.05, 0.12));
+      }
+      huellas.animar(t);
+      surco.animar(t);
+      salpica.animar(dt);
     },
   };
 }

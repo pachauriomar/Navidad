@@ -15,7 +15,8 @@ const destello = new THREE.CanvasTexture(lienzo(64, (g) => {
 }));
 
 /** Nube de estrellas: cada llamada a `punto` devuelve posición y color de una. */
-function nube(cuantas: number, tam: number, punto: (i: number) => [number, number, number, string]): THREE.Points {
+function nube(cuantas: number, tam: number, punto: (i: number) => [number, number, number, string],
+              mezcla: THREE.Blending = THREE.AdditiveBlending): THREE.Points {
   const pos: number[] = [], col: number[] = [];
   const color = new THREE.Color();
   for (let i = 0; i < cuantas; i++) {
@@ -29,17 +30,53 @@ function nube(cuantas: number, tam: number, punto: (i: number) => [number, numbe
   geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
   return new THREE.Points(geo, new THREE.PointsMaterial({
     size: tam, map: destello, vertexColors: true, transparent: true,
-    depthWrite: false, blending: THREE.AdditiveBlending,
+    depthWrite: false, blending: mezcla,
   }));
 }
 
 const enCono = (radio: number, ang: number, y: number, color: string): [number, number, number, string] =>
   [Math.cos(ang) * radio, y, Math.sin(ang) * radio, color];
 
+/** Pino pintado con bordes irregulares; siempre mira a la cámara. */
+function silueta(base: number, alto: number, radio: number): THREE.Sprite {
+  const textura = new THREE.CanvasTexture(lienzo(512, (g) => {
+    const color = g.createLinearGradient(0, 0, 0, 512);
+    color.addColorStop(0, "rgba(6,52,60,0.35)");
+    color.addColorStop(0.5, "rgba(5,42,48,0.85)");
+    color.addColorStop(1, "rgba(3,34,36,0.95)");
+    g.fillStyle = color;
+    g.shadowColor = "rgba(4,40,46,0.9)";
+    g.shadowBlur = 14;
+    const pisos = 8;
+    for (let k = 1; k <= pisos; k++) {
+      const f = k / pisos, y = 20 + 455 * f, medio = 236 * f;
+      g.beginPath();
+      g.moveTo(256, Math.max(8, y - 100));
+      g.lineTo(256 + medio, y);
+      const puntas = 6 + k * 3;
+      for (let i = 1; i <= puntas; i++) {
+        const u = 1 - (2 * i) / puntas, um = u + 1 / puntas;
+        g.lineTo(256 + medio * um, y + 22 * f * Math.sqrt(1 - um * um) + azar(0, 9));
+        g.lineTo(256 + medio * u, y + 6 * f);
+      }
+      g.fill();
+    }
+  }));
+  textura.colorSpace = THREE.SRGBColorSpace;
+  const pino = new THREE.Sprite(new THREE.SpriteMaterial({ map: textura, transparent: true, depthWrite: false }));
+  pino.scale.set(radio * 2.05, alto * 1.08, 1);
+  pino.position.y = base + alto * 0.48;
+  pino.renderOrder = -3;
+  return pino;
+}
+
 /** El árbol como galaxia: brazos en espiral, guirnalda dorada, luces que titilan y disco a los pies. */
 function crearGalaxia(grupo: THREE.Group): THREE.Points[] {
   const BASE = 0.2, ALTO = 4.1, RADIO = 1.75;
   const brazos = ["#35f0ff", "#8f7bff", "#ff63d8", "#3dffb0"];
+
+  // silueta oscura del pino: así las luces resaltan aunque detrás haya nieve blanca
+  grupo.add(silueta(BASE, ALTO, RADIO));
 
   // cuatro brazos que suben formando el cono
   grupo.add(nube(5600, 0.12, (i) => {
@@ -58,11 +95,11 @@ function crearGalaxia(grupo: THREE.Group): THREE.Points[] {
     return enCono((1 - h) * RADIO * 1.05, h * TAU * 5.5, BASE + h * ALTO + azar(-0.02, 0.02), "#ffd25a");
   }));
   // disco de galaxia a los pies
-  grupo.add(nube(2400, 0.08, (i) => {
+  grupo.add(nube(2800, 0.11, (i) => {
     const d = Math.pow(Math.random(), 0.7);
     return enCono(0.3 + d * 2.1, (i % 3) * (TAU / 3) + d * 4.5 + azar(-0.3, 0.3), 0.08 + azar(-0.04, 0.06),
-                  d < 0.35 ? "#ffd9f4" : d < 0.7 ? "#8f7bff" : "#35f0ff");
-  }));
+                  d < 0.35 ? "#c2187f" : d < 0.7 ? "#5b2fd0" : "#0a7fb8");
+  }, THREE.NormalBlending)); // color sólido: se ve sobre la nieve blanca
   // luces grandes, en tres grupos que titilan por turnos
   return ["#ff5f7e", "#ffe27a", "#bff6ff"].map((c) => {
     const luces = nube(40, 0.34, () => {

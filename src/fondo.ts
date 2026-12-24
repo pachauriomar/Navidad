@@ -1,4 +1,6 @@
 /* Cielo nocturno turquesa con galaxias, colinas, pinos lejanos y suelo nevado. */
+import { pintarCordillera } from "./montanas";
+import { pintarSuelo } from "./suelo";
 import { galaxia } from "./portada";
 import { azar, TAU } from "./util";
 
@@ -69,19 +71,8 @@ export function pintarFondo(c: HTMLCanvasElement, ancho: number, alto: number, d
   luz(0, horizonte - alto * 0.09, Math.max(ancho * 0.55, alto * 0.35), "60,190,200");
   luz(ancho / 2, punta, Math.min(ancho, alto) * 0.42, "90,220,235");
 
-  const colina = (base: number, amp: number, onda: number, fase: number, color: string): void => {
-    g.fillStyle = color;
-    g.beginPath();
-    g.moveTo(0, alto);
-    for (let x = 0; x <= ancho + 6; x += 6) {
-      const u = (x / ancho) * onda + fase;
-      g.lineTo(x, base + (Math.sin(u) + 0.35 * Math.sin(u * 2.7)) * amp);
-    }
-    g.lineTo(ancho, alto);
-    g.fill();
-  };
-  colina(horizonte - alto * 0.03, alto * 0.022, 6, 2.2, "#06303a");
-  colina(horizonte + alto * 0.005, alto * 0.018, 7, 4.6, "#04252f");
+  // cordillera nevada detrás de todo
+  pintarCordillera(g, ancho, horizonte + alto * 0.07, Math.min(alto * 0.37, ancho * 0.48));
 
   // pinos lejanos
   const pino = (x: number, y: number, h: number): void => {
@@ -99,18 +90,10 @@ export function pintarFondo(c: HTMLCanvasElement, ancho: number, alto: number, d
   pino(ancho * 0.995, y + h * 0.12, h * 0.8);
   pino(ancho * 0.06, y + h * 0.1, h * 0.55);
 
-  // nieve del suelo
-  const nieve = g.createLinearGradient(0, horizonte + alto * 0.03, 0, alto);
-  nieve.addColorStop(0, "#06303a");
-  nieve.addColorStop(0.45, "#145260");
-  nieve.addColorStop(1, "#6fa6b0");
-  g.fillStyle = nieve;
-  g.beginPath();
-  g.moveTo(0, horizonte + alto * 0.045);
-  g.quadraticCurveTo(ancho / 2, horizonte + alto * 0.02, ancho, horizonte + alto * 0.05);
-  g.lineTo(ancho, alto);
-  g.lineTo(0, alto);
-  g.fill();
+  // suelo de nieve: los pingüinos caminan sobre él
+  const borde = (x: number): number =>
+    horizonte + alto * 0.03 + Math.sin((x / ancho) * 7 + 1) * alto * 0.008 + Math.sin((x / ancho) * 19) * alto * 0.003;
+  pintarSuelo(g, ancho, alto, borde);
 
   for (let i = 0; i < (ancho * alto) / 9000; i++) {
     g.fillStyle = `rgba(255,255,255,${azar(0.3, 0.9)})`;

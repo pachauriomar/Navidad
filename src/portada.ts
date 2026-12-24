@@ -1,4 +1,4 @@
-/* Pantalla de inicio: cielo turquesa con galaxias, estrellas que titilan, estrellas fugaces y nevada. */
+/* Pantalla de inicio: cielo turquesa claro con galaxias blancas, estrellas que titilan, estrellas fugaces y nevada. */
 import { azar, lienzo, TAU } from "./util";
 
 interface Estrella { x: number; y: number; r: number; fase: number; ritmo: number; }
@@ -6,15 +6,15 @@ interface Copo { x: number; y: number; r: number; fase: number; }
 interface Fugaz { x: number; y: number; vx: number; vy: number; vida: number; }
 
 // para cambiar la cantidad: menos píxeles por elemento = más elementos
-const PIXELES_POR_ESTRELLA = 9000;
+const PIXELES_POR_ESTRELLA = 22000;
 const PIXELES_POR_COPO = 3000;
 
 /** Resplandor amarillo, dibujado una sola vez. */
 const halo = lienzo(64, (g) => {
   const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  r.addColorStop(0, "rgba(255,240,90,0.9)");
-  r.addColorStop(0.3, "rgba(255,220,0,0.4)");
-  r.addColorStop(1, "rgba(255,210,0,0)");
+  r.addColorStop(0, "rgba(255,255,255,0.9)");
+  r.addColorStop(0.3, "rgba(225,252,255,0.35)");
+  r.addColorStop(1, "rgba(210,250,255,0)");
   g.fillStyle = r;
   g.fillRect(0, 0, 64, 64);
 });
@@ -35,24 +35,24 @@ export function galaxia(brazos: string, borde: string): HTMLCanvasElement {
       const d = Math.pow(Math.random(), 1.1);
       const a = (i % 3) * (TAU / 3) + d * 5.2 + azar(-0.42, 0.42) * (1 - d * 0.5);
       const x = 320 + Math.cos(a) * d * 290, y = 320 + Math.sin(a) * d * 290;
-      const color = d < 0.28 ? "255,246,225" : Math.random() < 0.6 ? brazos : borde;
+      const color = d < 0.28 ? "255,255,255" : Math.random() < 0.6 ? brazos : borde;
       if (i % 24 === 0) mancha(x, y, azar(18, 44), color, 0.2); // gas del brazo
       g.fillStyle = `rgba(${color},${azar(0.35, 1) * (1 - d * 0.55)})`;
       g.beginPath();
       g.arc(x, y, azar(0.6, 2.4), 0, TAU);
       g.fill();
     }
-    mancha(320, 320, 120, "255,232,195", 0.95);
+    mancha(320, 320, 120, "225,250,255", 0.75);
     mancha(320, 320, 48, "255,255,255", 1);
   });
 }
 
 // posición (fracción de la pantalla), tamaño, inclinación, giro por segundo y colores de cada galaxia
 const GALAXIAS = [
-  { x: 0.5, y: 0.5, tam: 1.5, inclina: -0.55, giro: 0.045, img: galaxia("120,235,255", "190,140,255") },
-  { x: 0.12, y: 0.13, tam: 0.7, inclina: 0.5, giro: -0.07, img: galaxia("255,140,215", "150,160,255") },
-  { x: 0.88, y: 0.84, tam: 0.8, inclina: 0.35, giro: 0.06, img: galaxia("190,150,255", "110,230,255") },
-  { x: 0.9, y: 0.2, tam: 0.38, inclina: -0.2, giro: 0.1, img: galaxia("150,255,220", "255,190,140") },
+  { x: 0.5, y: 0.5, tam: 1.5, inclina: -0.55, giro: 0.045, img: galaxia("255,255,255", "215,248,255") },
+  { x: 0.12, y: 0.13, tam: 0.7, inclina: 0.5, giro: -0.07, img: galaxia("255,255,255", "225,245,255") },
+  { x: 0.88, y: 0.84, tam: 0.8, inclina: 0.35, giro: 0.06, img: galaxia("255,255,255", "210,250,250") },
+  { x: 0.9, y: 0.2, tam: 0.38, inclina: -0.2, giro: 0.1, img: galaxia("255,255,255", "220,250,255") },
 ];
 
 export function crearPortada(c: HTMLCanvasElement) {
@@ -98,11 +98,11 @@ export function crearPortada(c: HTMLCanvasElement) {
     dibujar(t: number, dt: number): void {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // fondo turquesa oscuro
-      const cielo = g.createRadialGradient(ancho / 2, alto / 2, 0, ancho / 2, alto / 2, Math.hypot(ancho, alto) / 2);
-      cielo.addColorStop(0, "#07545f");
-      cielo.addColorStop(0.55, "#033842");
-      cielo.addColorStop(1, "#011a22");
+      // cielo turquesa claro, como un cielo despejado
+      const cielo = g.createLinearGradient(0, 0, 0, alto);
+      cielo.addColorStop(0, "#0b7f93");
+      cielo.addColorStop(0.55, "#2fb4c0");
+      cielo.addColorStop(1, "#9be3e2");
       g.fillStyle = cielo;
       g.fillRect(0, 0, ancho, alto);
 
@@ -116,12 +116,13 @@ export function crearPortada(c: HTMLCanvasElement) {
         g.rotate(gx.inclina);
         g.scale(1, 0.58);
         g.rotate(t * gx.giro);
+        g.globalAlpha = gx.tam > 1 ? 0.7 : 0.9; // la del centro, más suave
         g.drawImage(gx.img, -d / 2, -d / 2, d, d);
         g.restore();
       }
       g.globalCompositeOperation = "source-over";
 
-      g.fillStyle = "#ffe600";
+      g.fillStyle = "#ffffff";
       for (const e of estrellas) {
         // titileo: se apagan casi del todo y vuelven con fuerza
         const brillo = Math.pow(0.5 + 0.5 * Math.sin(t * e.ritmo + e.fase), 2);
@@ -145,9 +146,9 @@ export function crearPortada(c: HTMLCanvasElement) {
         f.vida -= dt * 0.9;
         const colaX = f.x - f.vx * 0.3, colaY = f.y - f.vy * 0.3;
         const cola = g.createLinearGradient(f.x, f.y, colaX, colaY);
-        cola.addColorStop(0, "rgba(255,245,80,1)");
-        cola.addColorStop(0.4, "rgba(255,225,0,0.75)");
-        cola.addColorStop(1, "rgba(255,210,0,0)");
+        cola.addColorStop(0, "rgba(255,255,255,1)");
+        cola.addColorStop(0.4, "rgba(225,252,255,0.7)");
+        cola.addColorStop(1, "rgba(210,250,255,0)");
         g.globalAlpha = Math.max(0, Math.min(1, f.vida * 1.8));
         g.strokeStyle = cola;
         g.beginPath();
@@ -155,7 +156,7 @@ export function crearPortada(c: HTMLCanvasElement) {
         g.lineTo(colaX, colaY);
         g.stroke();
         g.drawImage(halo, f.x - 45, f.y - 45, 90, 90);
-        g.fillStyle = "#fff86b";
+        g.fillStyle = "#ffffff";
         destello(f.x, f.y, 24);
       }
       fugaces = fugaces.filter((f) => f.vida > 0);
