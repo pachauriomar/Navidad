@@ -6,8 +6,10 @@
   <meta name="theme-color" content="#173026">
   <title>Feliz Navidad</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
-  <link rel="stylesheet" href="fuentes.css">
-  <link rel="stylesheet" href="styles.css">
+  <!-- oculta lo que solo debe verse después de iniciar, aunque el CSS tarde en cargar -->
+  <style>#titulo, #responder, .peluche { opacity: 0; visibility: hidden; } body { background: #173026; }</style>
+  <link rel="stylesheet" href="fuentes.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
   <canvas id="fondo" aria-hidden="true"></canvas>
@@ -81,20 +83,49 @@
   </dialog>
 
   <script>
-    // achica la letra del texto curvo hasta que entre completo en el arco
+    // Texto curvo: coloca cada letra sobre el arco. No depende de <textPath>, que falla en iPhone.
+    // Para cambiar el texto, edita solo lo que está dentro de <textPath> más arriba.
     (function () {
-      var texto = document.querySelector("#bienvenido text");
+      var svg = document.getElementById("bienvenido");
       var arco = document.getElementById("arco");
-      function ajustar() {
-        texto.style.fontSize = "";
-        var normal = parseFloat(getComputedStyle(texto).fontSize);
-        var largo = texto.getComputedTextLength();
-        var disponible = arco.getTotalLength() * 0.94;
-        if (largo > disponible) texto.style.fontSize = (normal * disponible / largo) + "px";
+      var original = svg.querySelector("text");
+      var frase = original.textContent.trim();
+      var letras = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      var medidor = document.createElement("canvas").getContext("2d");
+      var FUENTE = 'italic 700 100px "Elegante", Georgia, serif';
+      original.style.display = "none";
+      svg.appendChild(letras);
+      svg.setAttribute("aria-label", frase);
+
+      function dibujar() {
+        medidor.font = FUENTE;
+        var total = medidor.measureText(frase).width; // ancho con letra de 100
+        var largo = arco.getTotalLength();
+        var tam = Math.min(70, (largo * 0.9 / total) * 100);
+        var inicio = (largo - total * tam / 100) / 2;
+        letras.textContent = "";
+        var previo = "";
+        Array.from(frase).forEach(function (c) {
+          var antes = medidor.measureText(previo).width;
+          previo += c;
+          var centro = inicio + (antes + medidor.measureText(previo).width) / 2 * tam / 100;
+          var p = arco.getPointAtLength(centro);
+          var a = arco.getPointAtLength(Math.max(0, centro - 1));
+          var b = arco.getPointAtLength(Math.min(largo, centro + 1));
+          var giro = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+          var t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          t.setAttribute("transform", "translate(" + p.x + " " + p.y + ") rotate(" + giro + ")");
+          t.setAttribute("text-anchor", "middle");
+          t.style.fontSize = tam + "px";
+          t.textContent = c;
+          letras.appendChild(t);
+        });
       }
-      ajustar();
-      // se repite cuando termina de cargar la tipografía
-      document.fonts.load('italic 600 30px "Elegante"').then(ajustar);
+
+      dibujar();
+      // se repite cuando la tipografía termina de cargar
+      document.fonts.load(FUENTE).then(dibujar);
+      document.fonts.ready.then(dibujar);
     })();
   </script>
   <script>
@@ -149,6 +180,6 @@
       document.fonts.load('italic 600 30px "Elegante"').then(repartir);
     })();
   </script>
-  <script src="app.js"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

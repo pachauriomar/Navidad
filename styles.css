@@ -456,3 +456,47 @@ body.iniciado #nota { visibility: hidden; transition: opacity 0.7s ease, visibil
 #modal p { font-size: clamp(1.35rem, 6vw, 1.65rem); line-height: 1.4; }
 #nombre, #comentario { font-size: 1.3rem; }
 #aviso, #musica-tiempo { font-size: 1.1rem; }
+
+/* ---------- Ajustes para iPhone ---------- */
+
+body.iniciado #titulo, body.iniciado .peluche { visibility: visible; }
+button { touch-action: manipulation; }   /* sin zoom al tocar dos veces las flechas */
+
+/* svh: alto real con las barras de Safari a la vista */
+@supports (height: 1svh) {
+  :root { --ini: min(60vw, 300px, 62svh); --centro: 40svh; }
+}
+
+/* el arco usa todo el ancho en celular vertical y respeta la zona de la cámara */
+@media (orientation: portrait) {
+  #bienvenido {
+    width: min(94vw, 620px);
+    height: min(30vw, 190px, var(--centro) - var(--ini) * 0.35 - 16px - env(safe-area-inset-top));
+  }
+}
+
+/* iPhone pequeño: el título cabe entre los dos peluches */
+@media (orientation: portrait) and (min-aspect-ratio: 3/5) and (max-width: 600px) {
+  .peluche { width: 14vw; }
+  #titulo { top: max(14px, env(safe-area-inset-top)); }
+  #titulo h1 { font-size: 9vw; }
+  #titulo p  { font-size: 4.2vw; }
+}
+
+/* pantallas bajas: formulario compacto para ver los botones Cerrar y Enviar */
+@media (max-height: 700px) {
+  #formulario { padding: 14px 18px; }
+  #reproductor { margin-bottom: 6px; }
+  #respuesta h2 { font-size: 1.5rem; }
+  #respuesta label { margin: 6px 0 3px; font-size: 1.05rem; }
+  #nombre, #comentario { padding: 6px 10px; font-size: 1.05rem; }
+  #comentario { height: 16vh; min-height: 70px; }
+  #aviso { margin: 4px 0; font-size: 1rem; }
+  .acciones button { padding: 6px 26px; font-size: 1.1rem; }
+}
+
+/* celular acostado: tarjeta más pequeña para dar sitio al texto curvo */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --ini: min(60vw, 300px, 50vh); }
+  #bienvenido { width: min(94vw, 520px); }
+}
