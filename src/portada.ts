@@ -1,4 +1,4 @@
-/* Pantalla de inicio: estrellas que titilan, estrellas fugaces y una nevada más intensa. */
+/* Pantalla de inicio: cielo turquesa con galaxias, estrellas que titilan, estrellas fugaces y nevada. */
 import { azar, lienzo, TAU } from "./util";
 
 interface Estrella { x: number; y: number; r: number; fase: number; ritmo: number; }
@@ -18,6 +18,42 @@ const halo = lienzo(64, (g) => {
   g.fillStyle = r;
   g.fillRect(0, 0, 64, 64);
 });
+
+/** Galaxia espiral vista de frente, dibujada una sola vez: núcleo brillante y tres brazos de estrellas. */
+export function galaxia(brazos: string, borde: string): HTMLCanvasElement {
+  return lienzo(640, (g) => {
+    const mancha = (x: number, y: number, r: number, color: string, fuerza: number): void => {
+      const n = g.createRadialGradient(x, y, 0, x, y, r);
+      n.addColorStop(0, `rgba(${color},${fuerza})`);
+      n.addColorStop(1, `rgba(${color},0)`);
+      g.fillStyle = n;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    };
+    g.globalCompositeOperation = "lighter";
+    mancha(320, 320, 300, brazos, 0.22);
+    for (let i = 0; i < 3600; i++) {
+      const d = Math.pow(Math.random(), 1.1);
+      const a = (i % 3) * (TAU / 3) + d * 5.2 + azar(-0.42, 0.42) * (1 - d * 0.5);
+      const x = 320 + Math.cos(a) * d * 290, y = 320 + Math.sin(a) * d * 290;
+      const color = d < 0.28 ? "255,246,225" : Math.random() < 0.6 ? brazos : borde;
+      if (i % 24 === 0) mancha(x, y, azar(18, 44), color, 0.2); // gas del brazo
+      g.fillStyle = `rgba(${color},${azar(0.35, 1) * (1 - d * 0.55)})`;
+      g.beginPath();
+      g.arc(x, y, azar(0.6, 2.4), 0, TAU);
+      g.fill();
+    }
+    mancha(320, 320, 120, "255,232,195", 0.95);
+    mancha(320, 320, 48, "255,255,255", 1);
+  });
+}
+
+// posición (fracción de la pantalla), tamaño, inclinación, giro por segundo y colores de cada galaxia
+const GALAXIAS = [
+  { x: 0.5, y: 0.5, tam: 1.5, inclina: -0.55, giro: 0.045, img: galaxia("120,235,255", "190,140,255") },
+  { x: 0.12, y: 0.13, tam: 0.7, inclina: 0.5, giro: -0.07, img: galaxia("255,140,215", "150,160,255") },
+  { x: 0.88, y: 0.84, tam: 0.8, inclina: 0.35, giro: 0.06, img: galaxia("190,150,255", "110,230,255") },
+  { x: 0.9, y: 0.2, tam: 0.38, inclina: -0.2, giro: 0.1, img: galaxia("150,255,220", "255,190,140") },
+];
 
 export function crearPortada(c: HTMLCanvasElement) {
   const g = c.getContext("2d")!;
@@ -61,7 +97,29 @@ export function crearPortada(c: HTMLCanvasElement) {
     },
     dibujar(t: number, dt: number): void {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      g.clearRect(0, 0, ancho, alto);
+
+      // fondo turquesa oscuro
+      const cielo = g.createRadialGradient(ancho / 2, alto / 2, 0, ancho / 2, alto / 2, Math.hypot(ancho, alto) / 2);
+      cielo.addColorStop(0, "#07545f");
+      cielo.addColorStop(0.55, "#033842");
+      cielo.addColorStop(1, "#011a22");
+      g.fillStyle = cielo;
+      g.fillRect(0, 0, ancho, alto);
+
+      // galaxias girando despacio
+      g.globalCompositeOperation = "lighter";
+      const lado = Math.min(ancho, alto);
+      for (const gx of GALAXIAS) {
+        const d = lado * gx.tam;
+        g.save();
+        g.translate(ancho * gx.x, alto * gx.y);
+        g.rotate(gx.inclina);
+        g.scale(1, 0.58);
+        g.rotate(t * gx.giro);
+        g.drawImage(gx.img, -d / 2, -d / 2, d, d);
+        g.restore();
+      }
+      g.globalCompositeOperation = "source-over";
 
       g.fillStyle = "#ffe600";
       for (const e of estrellas) {

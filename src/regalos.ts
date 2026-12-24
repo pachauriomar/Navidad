@@ -1,6 +1,6 @@
 /* Cajas de regalo con tapa, cintas y moño; los colores siguen la imagen de referencia. */
 import * as THREE from "three";
-import { lienzo, limitar, rebote } from "./util";
+import { lienzo, limitar, rebote, TAU } from "./util";
 
 interface Datos {
   x: number; z: number; w: number; h: number; giro: number;
@@ -35,6 +35,7 @@ export function crearSombra(ancho: number): THREE.Mesh {
 export function crearRegalos() {
   const grupo = new THREE.Group();
 
+  let lista_i = 0;
   const lista = DATOS.map((d) => {
     const nodo = new THREE.Group();   // posición en el suelo
     const caja = new THREE.Group();   // lo que cae y brinca
@@ -63,7 +64,9 @@ export function crearRegalos() {
     nodo.add(sb, caja);
     nodo.position.set(d.x, 0, d.z);
     grupo.add(nodo);
-    return { d, nodo, caja, salto: -9 };
+    // lugar de cada caja en la órbita, repartidas por igual alrededor del árbol
+    const angulo = (lista_i++ / DATOS.length) * TAU;
+    return { d, nodo, caja, angulo, salto: -9 };
   });
 
   return {
@@ -72,6 +75,10 @@ export function crearRegalos() {
       for (const r of lista) {
         const p = limitar((t - r.d.retraso) / 0.9);
         r.nodo.visible = p > 0;
+        // giran alrededor del árbol; el óvalo cabe también en un celular
+        const a = r.angulo + t * 0.35;
+        r.nodo.position.set(Math.cos(a) * 1.95, 0, Math.sin(a) * 1.7);
+        r.caja.rotation.y = r.d.giro + t * 0.5;
         const s = t - r.salto;
         const brinco = s < 0.6 ? Math.sin((s / 0.6) * Math.PI) * 0.45 : 0;
         r.caja.position.y = (1 - rebote(p)) * 1.4 + brinco;

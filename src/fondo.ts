@@ -1,4 +1,5 @@
-/* Cielo de amanecer, montañas moradas, pinos lejanos y suelo nevado. */
+/* Cielo nocturno turquesa con galaxias, colinas, pinos lejanos y suelo nevado. */
+import { galaxia } from "./portada";
 import { azar, TAU } from "./util";
 
 /**
@@ -17,13 +18,30 @@ export function pintarFondo(c: HTMLCanvasElement, ancho: number, alto: number, d
   const horizonte = Math.min(suelo - (suelo - punta) * 0.3, patas - alto * 0.065);
 
   const cielo = g.createLinearGradient(0, 0, 0, horizonte);
-  cielo.addColorStop(0, "#a57cba");
-  cielo.addColorStop(0.28, "#e791b6");
-  cielo.addColorStop(0.52, "#f6abb2");
-  cielo.addColorStop(0.74, "#fbc9a0");
-  cielo.addColorStop(1, "#fde6b4");
+  cielo.addColorStop(0, "#010d14");
+  cielo.addColorStop(0.28, "#021822");
+  cielo.addColorStop(0.52, "#03232e");
+  cielo.addColorStop(0.74, "#052f3b");
+  cielo.addColorStop(1, "#084450");
   g.fillStyle = cielo;
   g.fillRect(0, 0, ancho, alto);
+
+  // galaxias lejanas, tenues para que no compitan con el árbol
+  g.globalAlpha = 0.45;
+  const lejanas: [number, number, number, number, string, string][] = [
+    [0.14, 0.3, 0.55, 0.5, "255,140,215", "150,160,255"],
+    [0.87, 0.22, 0.45, -0.4, "120,235,255", "190,140,255"],
+  ];
+  for (const [x, y, tam, giro, brazos, borde] of lejanas) {
+    const d = Math.min(ancho, alto) * tam;
+    g.save();
+    g.translate(ancho * x, alto * y);
+    g.rotate(giro);
+    g.scale(1, 0.55);
+    g.drawImage(galaxia(brazos, borde), -d / 2, -d / 2, d, d);
+    g.restore();
+  }
+  g.globalAlpha = 1;
 
   // nubes suaves
   for (let i = 0; i < 14; i++) {
@@ -32,8 +50,8 @@ export function pintarFondo(c: HTMLCanvasElement, ancho: number, alto: number, d
     g.translate(x, y);
     g.scale(1, 0.11);
     const n = g.createRadialGradient(0, 0, 0, 0, 0, r);
-    n.addColorStop(0, i % 2 ? "rgba(255,235,225,0.55)" : "rgba(240,140,170,0.4)");
-    n.addColorStop(1, "rgba(255,220,220,0)");
+    n.addColorStop(0, i % 2 ? "rgba(120,235,255,0.16)" : "rgba(170,130,255,0.14)");
+    n.addColorStop(1, "rgba(120,200,255,0)");
     g.fillStyle = n;
     g.fillRect(-r, -r, r * 2, r * 2);
     g.restore();
@@ -42,14 +60,14 @@ export function pintarFondo(c: HTMLCanvasElement, ancho: number, alto: number, d
   // sol naciente a la izquierda y resplandor tras la estrella
   const luz = (x: number, y: number, r: number, color: string): void => {
     const s = g.createRadialGradient(x, y, 0, x, y, r);
-    s.addColorStop(0, `rgba(${color},0.95)`);
-    s.addColorStop(0.35, `rgba(${color},0.55)`);
+    s.addColorStop(0, `rgba(${color},0.4)`);
+    s.addColorStop(0.35, `rgba(${color},0.18)`);
     s.addColorStop(1, `rgba(${color},0)`);
     g.fillStyle = s;
     g.fillRect(x - r, y - r, r * 2, r * 2);
   };
-  luz(0, horizonte - alto * 0.09, Math.max(ancho * 0.55, alto * 0.35), "255,250,205");
-  luz(ancho / 2, punta, Math.min(ancho, alto) * 0.42, "255,252,240");
+  luz(0, horizonte - alto * 0.09, Math.max(ancho * 0.55, alto * 0.35), "60,190,200");
+  luz(ancho / 2, punta, Math.min(ancho, alto) * 0.42, "90,220,235");
 
   const colina = (base: number, amp: number, onda: number, fase: number, color: string): void => {
     g.fillStyle = color;
@@ -62,12 +80,12 @@ export function pintarFondo(c: HTMLCanvasElement, ancho: number, alto: number, d
     g.lineTo(ancho, alto);
     g.fill();
   };
-  colina(horizonte - alto * 0.03, alto * 0.022, 6, 2.2, "#d9a2b6");
-  colina(horizonte + alto * 0.005, alto * 0.018, 7, 4.6, "#ab8fb8");
+  colina(horizonte - alto * 0.03, alto * 0.022, 6, 2.2, "#06303a");
+  colina(horizonte + alto * 0.005, alto * 0.018, 7, 4.6, "#04252f");
 
   // pinos lejanos
   const pino = (x: number, y: number, h: number): void => {
-    g.fillStyle = "#5d5f94";
+    g.fillStyle = "#021820";
     g.beginPath();
     g.moveTo(x, y - h);
     g.lineTo(x + h * 0.2, y);
@@ -83,9 +101,9 @@ export function pintarFondo(c: HTMLCanvasElement, ancho: number, alto: number, d
 
   // nieve del suelo
   const nieve = g.createLinearGradient(0, horizonte + alto * 0.03, 0, alto);
-  nieve.addColorStop(0, "#e9c6cd");
-  nieve.addColorStop(0.45, "#f7e3e4");
-  nieve.addColorStop(1, "#d9c3d3");
+  nieve.addColorStop(0, "#06303a");
+  nieve.addColorStop(0.45, "#145260");
+  nieve.addColorStop(1, "#6fa6b0");
   g.fillStyle = nieve;
   g.beginPath();
   g.moveTo(0, horizonte + alto * 0.045);
